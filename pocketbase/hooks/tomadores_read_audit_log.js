@@ -1,5 +1,5 @@
 onRecordEnrich((e) => {
-  const requestInfo = e.requestInfo
+  const requestInfo = e.requestInfo()
   const auth = requestInfo ? requestInfo.auth : null
   if (auth) {
     const log = new Record($app.findCollectionByNameOrId('audit_logs'))
