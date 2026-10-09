@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-09T18:57:04.182Z",
+  "generatedAt": "2026-10-09T18:59:55.921Z",
   "collections": [
     {
       "name": "users",
@@ -294,11 +294,11 @@
       "name": "departments",
       "type": "base",
       "apiRules": {
-        "list": "@request.auth.id != ''",
-        "view": "@request.auth.id != ''",
-        "create": "@request.auth.id != ''",
-        "update": "@request.auth.id != ''",
-        "delete": "@request.auth.id != ''"
+        "list": "@request.auth.id != '' && (@request.auth.role = 'champion' || @request.auth.role = 'analyst' || @request.auth.role = 'finance')",
+        "view": "@request.auth.id != '' && (@request.auth.role = 'champion' || @request.auth.role = 'analyst' || @request.auth.role = 'finance')",
+        "create": "@request.auth.id != '' && (@request.auth.role = 'champion' || @request.auth.role = 'analyst')",
+        "update": "@request.auth.id != '' && (@request.auth.role = 'champion' || @request.auth.role = 'analyst')",
+        "delete": "@request.auth.id != '' && @request.auth.role = 'champion'"
       },
       "fields": [
         {
