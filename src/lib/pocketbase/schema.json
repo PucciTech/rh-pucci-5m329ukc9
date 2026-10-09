@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-09T19:05:28.255Z",
+  "generatedAt": "2026-10-09T19:07:09.479Z",
   "collections": [
     {
       "name": "users",
@@ -411,6 +411,13 @@
             "onCreate",
             "onUpdate"
           ]
+        },
+        {
+          "name": "department_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "departments"
         }
       ],
       "indexes": []
@@ -556,6 +563,13 @@
             "onCreate",
             "onUpdate"
           ]
+        },
+        {
+          "name": "tomador_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "tomadores"
         }
       ],
       "indexes": []
@@ -624,6 +638,20 @@
             "onCreate",
             "onUpdate"
           ]
+        },
+        {
+          "name": "project_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "projects"
+        },
+        {
+          "name": "tomador_id",
+          "type": "relation",
+          "required": true,
+          "system": false,
+          "collectionRef": "tomadores"
         }
       ],
       "indexes": []
