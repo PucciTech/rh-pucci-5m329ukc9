@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-09T19:07:09.479Z",
+  "generatedAt": "2026-10-09T19:10:50.129Z",
   "collections": [
     {
       "name": "users",
@@ -345,7 +345,9 @@
           "system": false
         }
       ],
-      "indexes": []
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_departments_code` ON `departments` (code)"
+      ]
     },
     {
       "name": "employees",
@@ -420,7 +422,9 @@
           "collectionRef": "departments"
         }
       ],
-      "indexes": []
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_employees_email` ON `employees` (email)"
+      ]
     },
     {
       "name": "tomadores",
@@ -481,7 +485,9 @@
           ]
         }
       ],
-      "indexes": []
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_tomadores_cnpj` ON `tomadores` (cnpj)"
+      ]
     },
     {
       "name": "projects",
@@ -572,7 +578,9 @@
           "collectionRef": "tomadores"
         }
       ],
-      "indexes": []
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_projects_code` ON `projects` (code)"
+      ]
     },
     {
       "name": "contracts",
@@ -654,7 +662,9 @@
           "collectionRef": "tomadores"
         }
       ],
-      "indexes": []
+      "indexes": [
+        "CREATE UNIQUE INDEX `idx_contracts_number` ON `contracts` (contract_number)"
+      ]
     }
   ]
 }
