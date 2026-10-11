@@ -1,16 +1,4 @@
-onRecordEnrich((e) => {
-  const requestInfo = e.requestInfo()
-  const auth = requestInfo ? requestInfo.auth : null
-  if (auth) {
-    const log = new Record($app.findCollectionByNameOrId('audit_logs'))
-    log.set('actor_id', auth.id)
-    log.set('action', 'read')
-    log.set('collection_name', 'tomadores')
-    log.set('record_id', e.record.id)
-    log.set('fields', 'fiscal_contract')
-    log.set('occurred_at', new Date().toISOString())
-    log.set('outcome', 'allowed')
-    $app.save(log)
-  }
-  return e.next()
-}, 'tomadores')
+// Temporariamente desativado para diagnosticar HTTP 500 em listagem.
+// O hook anterior gravava em audit_logs dentro de onRecordEnrich, que roda
+// durante a serialização da resposta. A trilha de leitura será retomada com
+// implementação fora do fluxo de enriquecimento após comprovação de runtime.
