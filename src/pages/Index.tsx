@@ -819,6 +819,7 @@ const Index = () => {
                     <TableHead>Quando</TableHead>
                     <TableHead>Ator</TableHead>
                     <TableHead>Ação</TableHead>
+                    <TableHead>Coleção</TableHead>
                     <TableHead>Registro</TableHead>
                     <TableHead>Campos</TableHead>
                   </TableRow>
@@ -829,6 +830,7 @@ const Index = () => {
                       <TableCell>{formatDate(log.occurred_at)}</TableCell>
                       <TableCell className="font-mono text-xs">{log.actor_id}</TableCell>
                       <TableCell>{log.action}</TableCell>
+                      <TableCell>{log.collection_name}</TableCell>
                       <TableCell className="font-mono text-xs">{log.record_id}</TableCell>
                       <TableCell>{log.fields || '—'}</TableCell>
                     </TableRow>
