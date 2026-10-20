@@ -4,10 +4,10 @@
 - champion: Marcela
 - spec: 04_fase-atual/specs/spec-1-002.md
 - etapa: em_correcao
-- autorizacao_implementacao: confirmada — 2026-09-24T10:20:00-03:00 — “Crie tudo necessário”, após o relatório de análise da F1-T05
-- teste_humano: pendente
-- verificacao_automatica: parcial — Skip `0.0.17` passou em setup, análise estática, build, integrações e testes; migration `0004_f1_t05_master_data` foi aplicada com apenas a coleção-base `departments`. Antes, `0004` abortou com schema ampliado e também com migration mínima enquanto os hooks de auditoria novos estavam presentes; após remover esses hooks e manter o mesmo schema mínimo, a integração passou. Diagnóstico aponta colisão de hooks carregados antes das coleções, ainda sem causa isolada por arquivo.
+- autorizacao_implementacao: confirmada — 2026-10-20 (07:34, horário exibido no chat) — “Autorizo implementar e publicar a edição de tomadores em produção”; autorização anterior de F1-T05 permanece registrada no GitHub.
+- teste_humano: pendente — a autorização de publicação não equivale à homologação da correção.
+- verificacao_automatica: pendente — a correção da edição ainda será aplicada e verificada; produção atualmente serve `0.0.29` (`3545c75`).
 - aprendizado: pendente
-- ultima_acao: retomada após interrupção; confirmado `0004` aplicada e coleção `departments` criada; produção continua na referência publicada anterior e não foi atualizada
-- proxima_acao: corrigir o RLS permissivo temporário de departments e criar schema-base do restante do cadastro mestre em sequência segura
-- atualizado_em: 2026-10-09T15:55:00-03:00
+- ultima_acao: autorização explícita de Marcela para implementar e publicar a edição de tomadores em produção; causa raiz já confirmada na tela de cadastros mestres.
+- proxima_acao: adicionar botão Editar e diálogo pré-preenchido, usar `tomadorService.update`, preservar status, traduzir erro de CNPJ duplicado e rodar QA; não inspecionar nem alterar tomadores reais.
+- atualizado_em: 2026-10-20T07:36:53-03:00

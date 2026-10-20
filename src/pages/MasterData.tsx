@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import EditTomadorDialog from '@/components/EditTomadorDialog'
 import {
   Select,
   SelectContent,
@@ -24,6 +25,7 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  Edit2,
   FileSignature,
   FolderKanban,
   Plus,
@@ -42,6 +44,7 @@ export default function MasterData() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
+  const [editingTomador, setEditingTomador] = useState<Tomador | null>(null)
 
   const [tomadorName, setTomadorName] = useState('')
   const [tomadorTradeName, setTomadorTradeName] = useState('')
@@ -123,6 +126,27 @@ export default function MasterData() {
     } finally {
       setSaving(false)
     }
+  }
+
+  const openTomadorEdit = (tomador: Tomador) => {
+    setEditingTomador(tomador)
+  }
+
+  const handleTomadorSaved = (updated: Tomador) => {
+    const displayName = updated.trade_name || updated.legal_name
+    setTomadores((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+    setProjects((current) =>
+      current.map((project) =>
+        project.tomador_id === updated.id ? { ...project, tomador_name: displayName } : project,
+      ),
+    )
+    setContracts((current) =>
+      current.map((contract) =>
+        contract.tomador_id === updated.id ? { ...contract, tomador_name: displayName } : contract,
+      ),
+    )
+    setEditingTomador(null)
+    showMessage('Alterações salvas.')
   }
 
   const createProject = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -258,7 +282,7 @@ export default function MasterData() {
                 tomadores.map((tomador) => (
                   <div
                     key={tomador.id}
-                    className="flex items-center justify-between rounded-lg border p-3"
+                    className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="text-sm font-semibold">
@@ -268,9 +292,19 @@ export default function MasterData() {
                         {tomador.legal_name} · {tomador.cnpj}
                       </p>
                     </div>
-                    <Badge variant="outline">
-                      {tomador.status === 'active' ? 'Ativo' : 'Inativo'}
-                    </Badge>
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
+                      <Badge variant="outline">
+                        {tomador.status === 'active' ? 'Ativo' : 'Inativo'}
+                      </Badge>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() => openTomadorEdit(tomador)}
+                      >
+                        <Edit2 className="h-4 w-4" /> Editar
+                      </Button>
+                    </div>
                   </div>
                 ))
               )}
@@ -459,6 +493,12 @@ export default function MasterData() {
           </div>
         </CardContent>
       </Card>
+
+      <EditTomadorDialog
+        tomador={editingTomador}
+        onClose={() => setEditingTomador(null)}
+        onSaved={handleTomadorSaved}
+      />
 
       <Card className="border-slate-200">
         <CardHeader>

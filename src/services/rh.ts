@@ -1,4 +1,4 @@
-import type { RecordModel } from 'pocketbase'
+import { ClientResponseError, type RecordModel } from 'pocketbase'
 
 import pb from '@/lib/pocketbase/client'
 import { getErrorMessage } from '@/lib/pocketbase/errors'
@@ -281,6 +281,12 @@ export const tomadorService = {
     try {
       return await pb.collection<Tomador>('tomadores').update(id, data)
     } catch (error) {
+      if (error instanceof ClientResponseError) {
+        const fieldErrors = error.response?.data as Record<string, { code?: string }> | undefined
+        if (fieldErrors?.cnpj?.code === 'validation_not_unique') {
+          throw new Error('Já existe um tomador com este CNPJ.')
+        }
+      }
       throw new Error(getRecordError(error, 'Não foi possível atualizar o tomador.'))
     }
   },
