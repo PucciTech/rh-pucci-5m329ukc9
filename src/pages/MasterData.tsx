@@ -32,6 +32,9 @@ import {
   RefreshCw,
 } from 'lucide-react'
 
+const isSyntheticTomador = (tomador: Tomador) =>
+  tomador.cnpj.toUpperCase().startsWith('CNPJ-SINTETICO-')
+
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—'
 
@@ -296,14 +299,18 @@ export default function MasterData() {
                       <Badge variant="outline">
                         {tomador.status === 'active' ? 'Ativo' : 'Inativo'}
                       </Badge>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        onClick={() => openTomadorEdit(tomador)}
-                      >
-                        <Edit2 className="h-4 w-4" /> Editar
-                      </Button>
+                      {isSyntheticTomador(tomador) ? (
+                        <Badge variant="secondary">Sintético · edição bloqueada</Badge>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11"
+                          onClick={() => openTomadorEdit(tomador)}
+                        >
+                          <Edit2 className="h-4 w-4" /> Editar
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))

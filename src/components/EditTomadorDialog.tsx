@@ -126,6 +126,7 @@ export default function EditTomadorDialog({ tomador, onClose, onSaved }: EditTom
               </label>
               <Input
                 id="edit-tomador-legal-name"
+                className="min-h-11"
                 required
                 maxLength={160}
                 autoComplete="organization"
@@ -140,6 +141,7 @@ export default function EditTomadorDialog({ tomador, onClose, onSaved }: EditTom
               </label>
               <Input
                 id="edit-tomador-trade-name"
+                className="min-h-11"
                 maxLength={160}
                 value={tradeName}
                 onChange={(event) => setTradeName(event.target.value)}
@@ -152,6 +154,7 @@ export default function EditTomadorDialog({ tomador, onClose, onSaved }: EditTom
               </label>
               <Input
                 id="edit-tomador-cnpj"
+                className="min-h-11"
                 required
                 inputMode="numeric"
                 maxLength={40}
@@ -161,10 +164,16 @@ export default function EditTomadorDialog({ tomador, onClose, onSaved }: EditTom
             </div>
 
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={saving} onClick={requestClose}>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11"
+                disabled={saving}
+                onClick={requestClose}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" className="min-h-11" disabled={saving}>
                 {saving ? 'Salvando...' : 'Salvar alterações'}
               </Button>
             </DialogFooter>
@@ -179,8 +188,10 @@ export default function EditTomadorDialog({ tomador, onClose, onSaved }: EditTom
             <AlertDialogDescription>O que você preencheu será perdido.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Continuar editando</AlertDialogCancel>
-            <AlertDialogAction onClick={discardChanges}>Descartar alterações</AlertDialogAction>
+            <AlertDialogCancel className="min-h-11">Continuar editando</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11" onClick={discardChanges}>
+              Descartar alterações
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
