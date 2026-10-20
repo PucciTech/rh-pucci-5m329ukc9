@@ -330,14 +330,6 @@ export const contractService = {
           'Tomador não encontrado',
       }
     } catch (error) {
-      if (error instanceof ClientResponseError) {
-        const fieldErrors = error.response?.data as Record<string, { code?: string }> | undefined
-        if (fieldErrors?.contract_number?.code === 'validation_not_unique') {
-          throw new Error(
-            'Já existe um contrato com este número oficial. Confira o número informado ou use S/N se não houver numeração oficial.',
-          )
-        }
-      }
       throw new Error(getRecordError(error, 'Não foi possível cadastrar o contrato.'))
     }
   },

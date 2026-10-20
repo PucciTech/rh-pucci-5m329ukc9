@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-10-20T14:59:17.915Z",
+  "generatedAt": "2026-10-20T17:03:56.586Z",
   "collections": [
     {
       "name": "users",
@@ -663,7 +663,7 @@
         }
       ],
       "indexes": [
-        "CREATE UNIQUE INDEX `idx_contracts_number_official` ON `contracts` (contract_number) WHERE contract_number != 'S/N'"
+        "CREATE UNIQUE INDEX `idx_contracts_number` ON `contracts` (contract_number)"
       ]
     }
   ]

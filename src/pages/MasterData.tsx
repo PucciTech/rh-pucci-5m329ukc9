@@ -38,11 +38,6 @@ const isSyntheticTomador = (tomador: Tomador) =>
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—'
 
-const normalizeContractNumber = (value: string) => {
-  const trimmed = value.trim()
-  return trimmed.replace(/\s/g, '').toUpperCase() === 'S/N' ? 'S/N' : trimmed
-}
-
 export default function MasterData() {
   const [tomadores, setTomadores] = useState<Tomador[]>([])
   const [projects, setProjects] = useState<Project[]>([])
@@ -192,16 +187,15 @@ export default function MasterData() {
 
   const createContract = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const normalizedContractNumber = normalizeContractNumber(contractNumber)
-    if (!normalizedContractNumber || !contractProjectId || !contractTomadorId) {
-      setError('Informe o número oficial ou S/N, projeto e tomador do contrato.')
+    if (!contractNumber.trim() || !contractProjectId || !contractTomadorId) {
+      setError('Informe número do contrato, projeto e tomador.')
       return
     }
     setSaving(true)
     setError('')
     try {
       await contractService.create({
-        contract_number: normalizedContractNumber,
+        contract_number: contractNumber.trim(),
         project_id: contractProjectId,
         tomador_id: contractTomadorId,
         status: 'active',
@@ -420,8 +414,8 @@ export default function MasterData() {
             <FileSignature className="h-5 w-5 text-violet-600" /> Contratos
           </CardTitle>
           <CardDescription>
-            Use o número oficial do contrato ou S/N quando não houver numeração oficial. S/N pode se
-            repetir; números oficiais permanecem únicos. Projeto e tomador são obrigatórios.
+            Vínculo obrigatório entre contrato, projeto e tomador. O contrato é o cadastro que fecha
+            a base para o rateio.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -433,7 +427,7 @@ export default function MasterData() {
               required
               value={contractNumber}
               onChange={(event) => setContractNumber(event.target.value)}
-              placeholder="Número do contrato (ou S/N)"
+              placeholder="Número do contrato"
             />
             <Input
               type="date"
