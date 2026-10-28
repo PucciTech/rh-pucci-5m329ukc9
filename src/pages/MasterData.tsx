@@ -44,6 +44,7 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react'
+import { toast } from 'sonner'
 
 const isSyntheticTomador = (tomador: Tomador) =>
   tomador.cnpj.toUpperCase().startsWith('CNPJ-SINTETICO-')
@@ -119,7 +120,7 @@ export default function MasterData() {
 
   const showMessage = (text: string) => {
     setMessage(text)
-    window.setTimeout(() => setMessage(''), 3500)
+    toast.success(text)
   }
 
   const createTomador = async (event: React.FormEvent<HTMLFormElement>) => {
