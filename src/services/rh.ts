@@ -330,7 +330,37 @@ export const contractService = {
           'Tomador não encontrado',
       }
     } catch (error) {
+      if (error instanceof ClientResponseError) {
+        const fieldErrors = error.response?.data as Record<string, { code?: string }> | undefined
+        if (fieldErrors?.contract_number?.code === 'validation_not_unique') {
+          throw new Error('Já existe um contrato com este número.')
+        }
+      }
       throw new Error(getRecordError(error, 'Não foi possível cadastrar o contrato.'))
+    }
+  },
+
+  async update(id: string, data: Partial<ContractInput>): Promise<Contract> {
+    try {
+      const record = await pb.collection<ContractRecord>('contracts').update(id, data, {
+        expand: 'project_id,tomador_id',
+      })
+      return {
+        ...record,
+        project_name: record.expand?.project_id?.name || 'Projeto não encontrado',
+        tomador_name:
+          record.expand?.tomador_id?.trade_name ||
+          record.expand?.tomador_id?.legal_name ||
+          'Tomador não encontrado',
+      }
+    } catch (error) {
+      if (error instanceof ClientResponseError) {
+        const fieldErrors = error.response?.data as Record<string, { code?: string }> | undefined
+        if (fieldErrors?.contract_number?.code === 'validation_not_unique') {
+          throw new Error('Já existe um contrato com este número.')
+        }
+      }
+      throw new Error(getRecordError(error, 'Não foi possível atualizar o contrato.'))
     }
   },
 }
@@ -388,6 +418,12 @@ export const projectService = {
     try {
       await pb.collection('projects').delete(id)
     } catch (error) {
+      const rawMessage = getErrorMessage(error).toLowerCase()
+      if (rawMessage.includes('referenced by other records') || rawMessage.includes('constraint')) {
+        throw new Error(
+          'Este projeto tem contrato vinculado. Exclua ou reatribua o contrato antes de excluir o projeto.',
+        )
+      }
       throw new Error(getRecordError(error, 'Não foi possível excluir o projeto.'))
     }
   },

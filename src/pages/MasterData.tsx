@@ -8,12 +8,24 @@ import {
   type Project,
   type Tomador,
 } from '@/services/rh'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import EditTomadorDialog from '@/components/EditTomadorDialog'
+import EditContractDialog from '@/components/EditContractDialog'
+import EditProjectDialog from '@/components/EditProjectDialog'
 import {
   Select,
   SelectContent,
@@ -30,10 +42,16 @@ import {
   FolderKanban,
   Plus,
   RefreshCw,
+  Trash2,
 } from 'lucide-react'
 
 const isSyntheticTomador = (tomador: Tomador) =>
   tomador.cnpj.toUpperCase().startsWith('CNPJ-SINTETICO-')
+
+const isSyntheticProject = (project: Project) => project.code.toUpperCase().startsWith('SYN-')
+
+const isSyntheticContract = (contract: Contract) =>
+  contract.contract_number.toUpperCase().startsWith('CONTRATO-SINTETICO-')
 
 const formatDate = (value?: string) =>
   value ? new Date(value).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : '—'
@@ -48,6 +66,10 @@ export default function MasterData() {
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
   const [editingTomador, setEditingTomador] = useState<Tomador | null>(null)
+  const [editingContract, setEditingContract] = useState<Contract | null>(null)
+  const [editingProject, setEditingProject] = useState<Project | null>(null)
+  const [confirmingProjectDelete, setConfirmingProjectDelete] = useState<Project | null>(null)
+  const [deletingProject, setDeletingProject] = useState(false)
 
   const [tomadorName, setTomadorName] = useState('')
   const [tomadorTradeName, setTomadorTradeName] = useState('')
@@ -185,6 +207,47 @@ export default function MasterData() {
     }
   }
 
+  const openProjectEdit = (project: Project) => {
+    setEditingProject(project)
+  }
+
+  const handleProjectSaved = (updated: Project) => {
+    setProjects((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+    setContracts((current) =>
+      current.map((contract) =>
+        contract.project_id === updated.id ? { ...contract, project_name: updated.name } : contract,
+      ),
+    )
+    setEditingProject(null)
+    showMessage('Alterações salvas.')
+  }
+
+  const requestProjectDelete = (project: Project) => {
+    setConfirmingProjectDelete(project)
+  }
+
+  const deleteProject = async () => {
+    const project = confirmingProjectDelete
+    if (!project) return
+    setDeletingProject(true)
+    setError('')
+    try {
+      await projectService.delete(project.id)
+      setProjects((current) => current.filter((item) => item.id !== project.id))
+      if (contractProjectId === project.id) setContractProjectId('')
+      if (editingProject?.id === project.id) setEditingProject(null)
+      setConfirmingProjectDelete(null)
+      showMessage('Projeto excluído.')
+    } catch (deleteError) {
+      setConfirmingProjectDelete(null)
+      setError(
+        deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir o projeto.',
+      )
+    } finally {
+      setDeletingProject(false)
+    }
+  }
+
   const createContract = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!contractNumber.trim() || !contractProjectId || !contractTomadorId) {
@@ -214,6 +277,16 @@ export default function MasterData() {
     } finally {
       setSaving(false)
     }
+  }
+
+  const openContractEdit = (contract: Contract) => {
+    setEditingContract(contract)
+  }
+
+  const handleContractSaved = (updated: Contract) => {
+    setContracts((current) => current.map((item) => (item.id === updated.id ? updated : item)))
+    setEditingContract(null)
+    showMessage('Alterações salvas.')
   }
 
   return (
@@ -400,6 +473,30 @@ export default function MasterData() {
                     <p className="mt-2 text-xs text-slate-600">
                       {project.description || 'Sem descrição'}
                     </p>
+                    <div className="mt-3 flex items-center justify-end gap-2">
+                      {isSyntheticProject(project) ? (
+                        <Badge variant="secondary">Sintético · edição bloqueada</Badge>
+                      ) : (
+                        <>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11"
+                            onClick={() => openProjectEdit(project)}
+                          >
+                            <Edit2 className="h-4 w-4" /> Editar
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11 text-red-600 hover:bg-red-50"
+                            onClick={() => requestProjectDelete(project)}
+                          >
+                            <Trash2 className="h-4 w-4" /> Excluir
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))
               )}
@@ -494,6 +591,20 @@ export default function MasterData() {
                     Início: {formatDate(contract.start_date)}
                     {contract.notes ? ` · ${contract.notes}` : ''}
                   </p>
+                  <div className="mt-3 flex items-center justify-end gap-2">
+                    {isSyntheticContract(contract) ? (
+                      <Badge variant="secondary">Sintético · edição bloqueada</Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() => openContractEdit(contract)}
+                      >
+                        <Edit2 className="h-4 w-4" /> Editar
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -506,6 +617,54 @@ export default function MasterData() {
         onClose={() => setEditingTomador(null)}
         onSaved={handleTomadorSaved}
       />
+
+      <EditContractDialog
+        contract={editingContract}
+        projects={projects}
+        tomadores={tomadores}
+        onClose={() => setEditingContract(null)}
+        onSaved={handleContractSaved}
+      />
+
+      <EditProjectDialog
+        project={editingProject}
+        tomadores={tomadores}
+        onClose={() => setEditingProject(null)}
+        onSaved={handleProjectSaved}
+      />
+
+      <AlertDialog
+        open={confirmingProjectDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingProjectDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir projeto?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmingProjectDelete
+                ? `O projeto "${confirmingProjectDelete.name}" (${confirmingProjectDelete.code}) será excluído. Esta ação não pode ser desfeita.`
+                : 'Esta ação não pode ser desfeita.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11" disabled={deletingProject}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="min-h-11 bg-red-600 hover:bg-red-700"
+              disabled={deletingProject}
+              onClick={(event) => {
+                event.preventDefault()
+                void deleteProject()
+              }}
+            >
+              {deletingProject ? 'Excluindo...' : 'Excluir projeto'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Card className="border-slate-200">
         <CardHeader>
