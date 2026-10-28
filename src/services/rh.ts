@@ -419,7 +419,11 @@ export const projectService = {
       await pb.collection('projects').delete(id)
     } catch (error) {
       const rawMessage = getErrorMessage(error).toLowerCase()
-      if (rawMessage.includes('referenced by other records') || rawMessage.includes('constraint')) {
+      if (
+        rawMessage.includes('required relation reference') ||
+        rawMessage.includes('referenced by other records') ||
+        rawMessage.includes('constraint')
+      ) {
         throw new Error(
           'Este projeto tem contrato vinculado. Exclua ou reatribua o contrato antes de excluir o projeto.',
         )

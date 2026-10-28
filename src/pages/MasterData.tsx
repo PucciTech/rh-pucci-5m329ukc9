@@ -8,6 +8,7 @@ import {
   type Project,
   type Tomador,
 } from '@/services/rh'
+import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -241,9 +242,10 @@ export default function MasterData() {
       showMessage('Projeto excluído.')
     } catch (deleteError) {
       setConfirmingProjectDelete(null)
-      setError(
-        deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir o projeto.',
-      )
+      const deleteMessage =
+        deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir o projeto.'
+      setError(deleteMessage)
+      toast.error(deleteMessage)
     } finally {
       setDeletingProject(false)
     }
