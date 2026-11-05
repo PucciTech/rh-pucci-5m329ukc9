@@ -11,6 +11,7 @@ import Dashboard from '@/pages/Dashboard'
 import Employees from '@/pages/Employees'
 import Departments from '@/pages/Departments'
 import MasterData from '@/pages/MasterData'
+import Allocation from '@/pages/Allocation'
 import Index from '@/pages/Index'
 import NotFound from '@/pages/NotFound'
 
@@ -57,6 +58,14 @@ const App = () => (
             element={
               <ProtectedShell>
                 <MasterData />
+              </ProtectedShell>
+            }
+          />
+          <Route
+            path="/alocacao"
+            element={
+              <ProtectedShell>
+                <Allocation />
               </ProtectedShell>
             }
           />

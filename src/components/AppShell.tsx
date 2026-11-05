@@ -14,6 +14,7 @@ import {
   Shield,
   Briefcase,
   Layers,
+  CalendarRange,
 } from 'lucide-react'
 
 interface AppShellProps {
@@ -59,6 +60,13 @@ export default function AppShell({ children }: AppShellProps) {
       icon: Briefcase,
       current: location.pathname.startsWith('/cadastros'),
       badge: null,
+    },
+    {
+      name: 'Alocação mensal',
+      href: '/alocacao',
+      icon: CalendarRange,
+      current: location.pathname.startsWith('/alocacao'),
+      badge: 'F1',
     },
     {
       name: 'Fechamento operacional',
@@ -283,7 +291,9 @@ export default function AppShell({ children }: AppShellProps) {
                     ? 'Gestão de Setores'
                     : location.pathname.startsWith('/cadastros')
                       ? 'Cadastros mestres'
-                      : 'Fechamento operacional'}
+                      : location.pathname.startsWith('/alocacao')
+                        ? 'Alocação mensal'
+                        : 'Fechamento operacional'}
             </span>
           </div>
 
