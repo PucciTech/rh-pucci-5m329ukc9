@@ -6,6 +6,9 @@ migrate(
       "@request.auth.id != '' && (@request.auth.role = 'champion' || @request.auth.role = 'analyst')"
     const deleteChampion = "@request.auth.id != '' && @request.auth.role = 'champion'"
 
+    const employeesCollection = app.findCollectionByNameOrId('employees')
+    const projectsCollection = app.findCollectionByNameOrId('projects')
+
     const allocations = new Collection({
       name: 'allocations',
       type: 'base',
@@ -21,14 +24,14 @@ migrate(
           type: 'relation',
           required: true,
           maxSelect: 1,
-          collectionId: 'employees',
+          collectionId: employeesCollection.id,
         },
         {
           name: 'project_id',
           type: 'relation',
           required: true,
           maxSelect: 1,
-          collectionId: 'projects',
+          collectionId: projectsCollection.id,
         },
         { name: 'days', type: 'number', required: true },
         {
