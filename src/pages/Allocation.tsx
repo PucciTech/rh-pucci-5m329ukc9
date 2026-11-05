@@ -267,20 +267,43 @@ export default function Allocation() {
               Nenhuma alocação gravada ainda. Gere a prévia e confirme a importação.
             </p>
           ) : (
-            rows.map((row) => (
-              <div
-                key={row.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border p-3"
-              >
-                <div>
-                  <p className="text-sm font-semibold">{row.employee_name}</p>
-                  <p className="text-xs text-slate-500">
-                    {row.project_name} · {row.competency} · lote {row.import_batch || '—'}
-                  </p>
-                </div>
-                <Badge variant="outline">{formatDays(row.days)} dia(s)</Badge>
-              </div>
-            ))
+            (() => {
+              const totals: Record<string, number> = {}
+              for (const row of rows) {
+                totals[row.employee_name] = (totals[row.employee_name] || 0) + row.days
+              }
+              return rows.map((row) => {
+                const status = statusFor(totals[row.employee_name] || 0)
+                return (
+                  <div
+                    key={row.id}
+                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-lg border p-3"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold">{row.employee_name}</p>
+                      <p className="text-xs text-slate-500">
+                        {row.project_name} · {row.competency} · lote {row.import_batch || '—'}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline">{formatDays(row.days)} dia(s)</Badge>
+                      <Badge
+                        variant={status.tone === 'ok' ? 'outline' : 'secondary'}
+                        className={
+                          status.tone === 'ok'
+                            ? 'text-emerald-700 border-emerald-200'
+                            : status.tone === 'gap'
+                              ? 'text-amber-700 bg-amber-50'
+                              : 'text-red-700 bg-red-50'
+                        }
+                      >
+                        Total {formatDays(totals[row.employee_name] || 0)} · {status.label}
+                      </Badge>
+                    </div>
+                  </div>
+                )
+              })
+            })()
           )}
         </CardContent>
       </Card>
