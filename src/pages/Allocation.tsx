@@ -59,6 +59,15 @@ export default function Allocation() {
     }
   }
 
+  const loadCompetency = async () => {
+    const target = competency.trim()
+    if (!competencyPattern.test(target)) {
+      setError('Informe a competência no formato AAAA-MM (ex.: 2026-10).')
+      return
+    }
+    await loadRows(target)
+  }
+
   const runPreview = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const target = competency.trim()

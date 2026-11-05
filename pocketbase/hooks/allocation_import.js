@@ -171,7 +171,7 @@ routerAdd(
             }
             continue
           }
-          const pid = record.getId()
+          const pid = record.id
           if (!projectTotals[pid]) {
             projectTotals[pid] = 0
           }
@@ -189,12 +189,12 @@ routerAdd(
       for (let j = 0; j < totals.length; j++) {
         sum += item.projectTotals[totals[j]]
       }
-      totalDays[item.employee.getId()] = sum
+      totalDays[item.employee.id] = sum
     }
 
     const projectNames = {}
     for (let i = 0; i < projectRecords.length; i++) {
-      projectNames[projectRecords[i].getId()] =
+      projectNames[projectRecords[i].id] =
         projectRecords[i].getString('name') || projectRecords[i].getString('code')
     }
 
@@ -204,10 +204,10 @@ routerAdd(
       sourceRows: rows.length,
       distinctDays: keys.length,
       employees: consolidated.map((item) => ({
-        id: item.employee.getId(),
+        id: item.employee.id,
         name: item.employee.getString('name'),
         projects: item.projectTotals,
-        totalDays: totalDays[item.employee.getId()],
+        totalDays: totalDays[item.employee.id],
       })),
       projectNames: projectNames,
       unmatchedProjects: unmatchedProjects,
@@ -248,12 +248,12 @@ routerAdd(
         for (let j = 0; j < projects.length; j++) {
           const record = new Record(txApp.findCollectionByNameOrId('allocations'))
           record.set('competency', competency)
-          record.set('employee_id', item.employee.getId())
+          record.set('employee_id', item.employee.id)
           record.set('project_id', projects[j])
           record.set('days', item.projectTotals[projects[j]])
           record.set('source', 'flipchart_import')
           record.set('import_batch', batch)
-          record.set('last_write_actor', auth.getId())
+          record.set('last_write_actor', auth.id)
           record.set(
             'last_write_fields',
             'competency,employee_id,project_id,days,source,import_batch',
