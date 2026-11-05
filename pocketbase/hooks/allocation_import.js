@@ -92,11 +92,33 @@ routerAdd(
     }
 
     const rows = response.data
-    const normalize = (value) =>
-      String(value || '')
-        .trim()
-        .toLowerCase()
-        .replace(/\s+/g, ' ')
+    const normalize = (value) => {
+      let text = String(value || '').toLowerCase()
+      text = text.replace(/[.,;:]+/g, ' ')
+      text = text.replace(/[-\u2013\u2014_]+/g, ' ')
+      text = text.replace(/\//g, ' ')
+      const accents = 'áàâãäéèêëíìîïóòôõöúùûüçñ'
+      const plain = 'aaaaaeeeeiiiiooooouuuucn'
+      let out = ''
+      for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i)
+        if (
+          code < 32 ||
+          code === 127 ||
+          code === 173 ||
+          (code >= 8203 && code <= 8207) ||
+          code === 65279
+        ) {
+          out += ' '
+          continue
+        }
+        const idx = accents.indexOf(text[i])
+        out += idx >= 0 ? plain[idx] : text[i]
+      }
+      text = out
+      text = text.replace(/\s+/g, ' ')
+      return text.trim()
+    }
 
     const dayMap = {}
     for (let i = 0; i < rows.length; i++) {
@@ -128,32 +150,85 @@ routerAdd(
 
     const employees = $app.findRecordsByFilter('employees', "status = 'active'", '', 0, 0)
     const nameToEmployee = {}
+    const employeeCatalog = []
     for (let i = 0; i < employees.length; i++) {
-      nameToEmployee[normalize(employees[i].getString('name'))] = employees[i]
+      const normal = normalize(employees[i].getString('name'))
+      nameToEmployee[normal] = employees[i]
+      const parts = normal.split(' ').filter((part) => part.length >= 3)
+      employeeCatalog.push({ record: employees[i], parts: parts })
+    }
+    const resolveEmployee = (personKey) => {
+      if (nameToEmployee[personKey]) return nameToEmployee[personKey]
+      const tokens = personKey.split(' ').filter((part) => part.length >= 3)
+      if (tokens.length < 2) return null
+      let match = null
+      for (let i = 0; i < employeeCatalog.length; i++) {
+        const candidate = employeeCatalog[i]
+        const hits = tokens.filter((token) => candidate.parts.indexOf(token) !== -1).length
+        if (hits >= 2) {
+          if (match) return null
+          match = candidate.record
+        }
+      }
+      return match
     }
 
     const projectRecords = $app.findRecordsByFilter('projects', '', '', 0, 0)
-    const nameToProject = {}
+    const projectCatalog = []
     for (let i = 0; i < projectRecords.length; i++) {
-      nameToProject[normalize(projectRecords[i].getString('name'))] = projectRecords[i]
-      nameToProject[normalize(projectRecords[i].getString('code'))] = projectRecords[i]
+      projectCatalog.push({
+        id: projectRecords[i].id,
+        name: normalize(projectRecords[i].getString('name')),
+        code: normalize(projectRecords[i].getString('code')),
+      })
+    }
+    const nameToProject = {}
+    for (let i = 0; i < projectCatalog.length; i++) {
+      if (projectCatalog[i].name) nameToProject[projectCatalog[i].name] = projectCatalog[i]
+      if (projectCatalog[i].code) nameToProject[projectCatalog[i].code] = projectCatalog[i]
+    }
+    const codeToProject = {}
+    for (let i = 0; i < projectCatalog.length; i++) {
+      const code = projectCatalog[i].code
+      if (!code) continue
+      codeToProject[code] = projectCatalog[i]
+      const m = code.match(/^(?:p|proj|os|c[oó]d)?[-\s.]?(\d{2,6})$/)
+      if (m && m[1]) codeToProject[m[1]] = projectCatalog[i]
+    }
+    const extractCode = (label) => {
+      const m = label.match(/(?:^|[\s\/])(?:projeto|proj|os|p)[-.\s]?(\d{2,6})(?=$|[\s\/,;])/)
+      return m ? m[1] : ''
+    }
+    const resolveProject = (rawLabel) => {
+      const label = normalize(rawLabel)
+      if (!label) return null
+      if (nameToProject[label]) return nameToProject[label]
+      const code = extractCode(label)
+      if (code && codeToProject[code]) return codeToProject[code]
+      let match = null
+      for (let i = 0; i < projectCatalog.length; i++) {
+        const candidate = projectCatalog[i].name
+        if (
+          candidate &&
+          candidate.length >= 4 &&
+          (label.indexOf(candidate) !== -1 || candidate.indexOf(label) !== -1)
+        ) {
+          if (match && match.name !== candidate) return null
+          match = projectCatalog[i]
+        }
+      }
+      return match
     }
 
     const unmatched = []
     const unmatchedProjects = []
     const consolidated = []
     const people = Object.keys(perPerson)
-    const projectKeyToRecord = {}
-    const resolveProject = (key) => {
-      if (projectKeyToRecord[key]) return projectKeyToRecord[key]
-      const record = nameToProject[key]
-      if (record) projectKeyToRecord[key] = record
-      return record
-    }
+    const resolvedProjects = {}
 
     for (let i = 0; i < people.length; i++) {
       const person = people[i]
-      const employee = nameToEmployee[person]
+      const employee = resolveEmployee(person)
       if (!employee) {
         unmatched.push(person)
         continue
@@ -164,14 +239,17 @@ routerAdd(
         const rawProjects = Object.keys(days[j].projects)
         const share = 1 / rawProjects.length
         for (let k = 0; k < rawProjects.length; k++) {
-          const record = resolveProject(rawProjects[k])
-          if (!record) {
+          if (!resolvedProjects[rawProjects[k]]) {
+            resolvedProjects[rawProjects[k]] = resolveProject(rawProjects[k])
+          }
+          const entry = resolvedProjects[rawProjects[k]]
+          if (!entry) {
             if (unmatchedProjects.indexOf(rawProjects[k]) === -1) {
               unmatchedProjects.push(rawProjects[k])
             }
             continue
           }
-          const pid = record.id
+          const pid = entry.id
           if (!projectTotals[pid]) {
             projectTotals[pid] = 0
           }
