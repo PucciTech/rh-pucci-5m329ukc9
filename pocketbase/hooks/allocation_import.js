@@ -188,12 +188,35 @@ routerAdd(
       if (projectCatalog[i].code) nameToProject[projectCatalog[i].code] = projectCatalog[i]
     }
     const codeToProject = {}
+    const projectById = {}
+    for (let i = 0; i < projectCatalog.length; i++) {
+      projectById[projectCatalog[i].id] = projectCatalog[i]
+    }
     for (let i = 0; i < projectCatalog.length; i++) {
       const code = projectCatalog[i].code
       if (!code) continue
       codeToProject[code] = projectCatalog[i]
       const m = code.match(/^(?:p|proj|os|c[oó]d)?[-\s.]?(\d{2,6})$/)
       if (m && m[1]) codeToProject[m[1]] = projectCatalog[i]
+    }
+    const aliasToProject = {}
+    const ambiguousAliases = {}
+    for (let i = 0; i < projectRecords.length; i++) {
+      const description = projectRecords[i].getString('description') || ''
+      const parts = description.split(/[\n;]+/)
+      for (let j = 0; j < parts.length; j++) {
+        const alias = normalize(parts[j])
+        if (!alias) continue
+        if (nameToProject[alias]) continue
+        if (aliasToProject[alias]) {
+          if (aliasToProject[alias] !== projectRecords[i].id) {
+            ambiguousAliases[alias] = true
+            delete aliasToProject[alias]
+          }
+          continue
+        }
+        aliasToProject[alias] = projectRecords[i].id
+      }
     }
     const extractCode = (label) => {
       const m = label.match(/(?:^|[\s\/])(?:projeto|proj|os|p)[-.\s]?(\d{2,6})(?=$|[\s\/,;])/)
@@ -203,6 +226,9 @@ routerAdd(
       const label = normalize(rawLabel)
       if (!label) return null
       if (nameToProject[label]) return nameToProject[label]
+      if (aliasToProject[label] && !ambiguousAliases[label]) {
+        return projectById[aliasToProject[label]]
+      }
       const code = extractCode(label)
       if (code && codeToProject[code]) return codeToProject[code]
       let match = null
