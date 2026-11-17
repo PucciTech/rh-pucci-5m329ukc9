@@ -214,7 +214,7 @@ export const departmentService = {
 export const employeeService = {
   async list(): Promise<Employee[]> {
     const records = await pb.collection<EmployeeRecord>('employees').getFullList({
-      sort: '-admission_date,name',
+      sort: 'name',
       expand: 'department_id',
     })
     return records.map((record) => ({
@@ -361,6 +361,24 @@ export const contractService = {
         }
       }
       throw new Error(getRecordError(error, 'Não foi possível atualizar o contrato.'))
+    }
+  },
+
+  async delete(id: string): Promise<void> {
+    try {
+      await pb.collection('contracts').delete(id)
+    } catch (error) {
+      const rawMessage = getErrorMessage(error).toLowerCase()
+      if (
+        rawMessage.includes('required relation reference') ||
+        rawMessage.includes('referenced by other records') ||
+        rawMessage.includes('constraint')
+      ) {
+        throw new Error(
+          'Este contrato tem registros vinculados. Resolva os vínculos antes de excluir o contrato.',
+        )
+      }
+      throw new Error(getRecordError(error, 'Não foi possível excluir o contrato.'))
     }
   },
 }

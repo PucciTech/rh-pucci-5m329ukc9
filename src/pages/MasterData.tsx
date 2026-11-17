@@ -71,6 +71,8 @@ export default function MasterData() {
   const [editingProject, setEditingProject] = useState<Project | null>(null)
   const [confirmingProjectDelete, setConfirmingProjectDelete] = useState<Project | null>(null)
   const [deletingProject, setDeletingProject] = useState(false)
+  const [confirmingContractDelete, setConfirmingContractDelete] = useState<Contract | null>(null)
+  const [deletingContract, setDeletingContract] = useState(false)
 
   const [tomadorName, setTomadorName] = useState('')
   const [tomadorTradeName, setTomadorTradeName] = useState('')
@@ -247,6 +249,32 @@ export default function MasterData() {
       toast.error(deleteMessage)
     } finally {
       setDeletingProject(false)
+    }
+  }
+
+  const requestContractDelete = (contract: Contract) => {
+    setConfirmingContractDelete(contract)
+  }
+
+  const deleteContract = async () => {
+    const contract = confirmingContractDelete
+    if (!contract) return
+    setDeletingContract(true)
+    setError('')
+    try {
+      await contractService.delete(contract.id)
+      setContracts((current) => current.filter((item) => item.id !== contract.id))
+      if (editingContract?.id === contract.id) setEditingContract(null)
+      setConfirmingContractDelete(null)
+      showMessage('Contrato excluído.')
+    } catch (deleteError) {
+      setConfirmingContractDelete(null)
+      const deleteMessage =
+        deleteError instanceof Error ? deleteError.message : 'Não foi possível excluir o contrato.'
+      setError(deleteMessage)
+      toast.error(deleteMessage)
+    } finally {
+      setDeletingContract(false)
     }
   }
 
@@ -597,14 +625,24 @@ export default function MasterData() {
                     {isSyntheticContract(contract) ? (
                       <Badge variant="secondary">Sintético · edição bloqueada</Badge>
                     ) : (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-11"
-                        onClick={() => openContractEdit(contract)}
-                      >
-                        <Edit2 className="h-4 w-4" /> Editar
-                      </Button>
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11"
+                          onClick={() => openContractEdit(contract)}
+                        >
+                          <Edit2 className="h-4 w-4" /> Editar
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11 text-red-600 hover:bg-red-50"
+                          onClick={() => requestContractDelete(contract)}
+                        >
+                          <Trash2 className="h-4 w-4" /> Excluir
+                        </Button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -663,6 +701,39 @@ export default function MasterData() {
               }}
             >
               {deletingProject ? 'Excluindo...' : 'Excluir projeto'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={confirmingContractDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmingContractDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir contrato?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmingContractDelete
+                ? `O contrato "${confirmingContractDelete.contract_number}" (${confirmingContractDelete.project_name} · ${confirmingContractDelete.tomador_name}) será excluído. Esta ação não pode ser desfeita.`
+                : 'Esta ação não pode ser desfeita.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11" disabled={deletingContract}>
+              Cancelar
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="min-h-11 bg-red-600 hover:bg-red-700"
+              disabled={deletingContract}
+              onClick={(event) => {
+                event.preventDefault()
+                void deleteContract()
+              }}
+            >
+              {deletingContract ? 'Excluindo...' : 'Excluir contrato'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
