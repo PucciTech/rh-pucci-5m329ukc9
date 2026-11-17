@@ -414,37 +414,47 @@ routerAdd(
         .toISOString()
         .replace(/[^0-9]/g, '')
         .slice(0, 14)
-    $app.runInTransaction((txApp) => {
-      const existing = txApp.findRecordsByFilter(
-        'allocations',
-        'competency = "' + competency + '"',
-        '',
-        0,
-        0,
-      )
-      for (let i = 0; i < existing.length; i++) {
-        txApp.delete(existing[i])
-      }
-      for (let i = 0; i < consolidated.length; i++) {
-        const item = consolidated[i]
-        const projects = Object.keys(item.projectTotals)
-        for (let j = 0; j < projects.length; j++) {
-          const record = new Record(txApp.findCollectionByNameOrId('allocations'))
-          record.set('competency', competency)
-          record.set('employee_id', item.employee.id)
-          record.set('project_id', projects[j])
-          record.set('days', item.projectTotals[projects[j]])
-          record.set('source', 'flipchart_import')
-          record.set('import_batch', batch)
-          record.set('last_write_actor', auth.id)
-          record.set(
-            'last_write_fields',
-            'competency,employee_id,project_id,days,source,import_batch',
-          )
-          txApp.save(record)
+    try {
+      $app.runInTransaction((txApp) => {
+        const existing = txApp.findRecordsByFilter(
+          'allocations',
+          'competency = "' + competency + '"',
+          '',
+          0,
+          0,
+        )
+        for (let i = 0; i < existing.length; i++) {
+          txApp.delete(existing[i])
         }
-      }
-    })
+        for (let i = 0; i < consolidated.length; i++) {
+          const item = consolidated[i]
+          const projects = Object.keys(item.projectTotals)
+          for (let j = 0; j < projects.length; j++) {
+            const record = new Record(txApp.findCollectionByNameOrId('allocations'))
+            record.set('competency', competency)
+            record.set('employee_id', item.employee.id)
+            record.set('project_id', projects[j])
+            record.set('days', item.projectTotals[projects[j]])
+            record.set('source', 'flipchart_import')
+            record.set('import_batch', batch)
+            record.set('last_write_actor', auth.id)
+            record.set(
+              'last_write_fields',
+              'competency,employee_id,project_id,days,source,import_batch',
+            )
+            txApp.save(record)
+          }
+        }
+      })
+    } catch (txError) {
+      $app.logger().error('allocation import commit failed', 'error', String(txError))
+      return e.json(500, {
+        code: 'import_commit_failed',
+        message:
+          'A gravação da competência falhou e nada foi alterado. Detalhe técnico: ' +
+          String(txError),
+      })
+    }
 
     return e.json(200, {
       stage: 'committed',
