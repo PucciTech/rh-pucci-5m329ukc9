@@ -212,6 +212,16 @@ export default function Allocation() {
                 </AlertDescription>
               </Alert>
             )}
+            {preview.partials && preview.partials.length > 0 && (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Casamentos parciais — confira antes de confirmar</AlertTitle>
+                <AlertDescription>
+                  Estas células casaram por parte do texto (texto excedente além do que foi
+                  reconhecido): {preview.partials.join(' · ')}.
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="space-y-2">
               {preview.employees.map((employee) => {
                 const status = statusFor(employee.totalDays)

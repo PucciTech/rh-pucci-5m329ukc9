@@ -29,6 +29,7 @@ export interface ImportPreview {
   employees: ImportEmployeePreview[]
   projectNames: Record<string, string>
   unmatchedProjects: string[]
+  partials: string[]
   unmatched: string[]
   existing: number
 }

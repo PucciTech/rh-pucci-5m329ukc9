@@ -188,10 +188,6 @@ routerAdd(
       if (projectCatalog[i].code) nameToProject[projectCatalog[i].code] = projectCatalog[i]
     }
     const codeToProject = {}
-    const projectById = {}
-    for (let i = 0; i < projectCatalog.length; i++) {
-      projectById[projectCatalog[i].id] = projectCatalog[i]
-    }
     for (let i = 0; i < projectCatalog.length; i++) {
       const code = projectCatalog[i].code
       if (!code) continue
@@ -218,32 +214,99 @@ routerAdd(
         aliasToProject[alias] = projectRecords[i].id
       }
     }
-    const extractCode = (label) => {
-      const m = label.match(/(?:^|[\s\/])(?:projeto|proj|os|p)[-.\s]?(\d{2,6})(?=$|[\s\/,;])/)
-      return m ? m[1] : ''
-    }
-    const resolveProject = (rawLabel) => {
-      const label = normalize(rawLabel)
-      if (!label) return null
-      if (nameToProject[label]) return nameToProject[label]
-      if (aliasToProject[label] && !ambiguousAliases[label]) {
-        return projectById[aliasToProject[label]]
-      }
-      const code = extractCode(label)
-      if (code && codeToProject[code]) return codeToProject[code]
-      let match = null
+    const collectMatches = (label) => {
+      const candidates = []
       for (let i = 0; i < projectCatalog.length; i++) {
-        const candidate = projectCatalog[i].name
-        if (
-          candidate &&
-          candidate.length >= 4 &&
-          (label.indexOf(candidate) !== -1 || candidate.indexOf(label) !== -1)
-        ) {
-          if (match && match.name !== candidate) return null
-          match = projectCatalog[i]
+        const name = projectCatalog[i].name
+        if (name && name.length >= 4) {
+          const pos = label.indexOf(name)
+          if (pos !== -1) {
+            candidates.push({ pos: pos, len: name.length, id: projectCatalog[i].id })
+          }
         }
       }
-      return match
+      for (const alias in aliasToProject) {
+        if (ambiguousAliases[alias] || alias.length < 4) {
+          continue
+        }
+        const pos = label.indexOf(alias)
+        if (pos !== -1) {
+          candidates.push({ pos: pos, len: alias.length, id: aliasToProject[alias] })
+        }
+      }
+      const codeRegex = /(?:^|[\s\/])(?:projeto|proj|os|p)[-.\s]?(\d{2,6})(?=$|[\s\/,;])/g
+      let m
+      while ((m = codeRegex.exec(label)) !== null) {
+        const entry = codeToProject[m[1]]
+        if (entry) {
+          candidates.push({ pos: m.index, len: m[0].length, id: entry.id })
+        }
+      }
+      candidates.sort((a, b) => a.pos - b.pos || b.len - a.len)
+      const selected = []
+      let lastEnd = -1
+      for (let i = 0; i < candidates.length; i++) {
+        const c = candidates[i]
+        if (c.pos >= lastEnd) {
+          selected.push(c)
+          lastEnd = c.pos + c.len
+        }
+      }
+      return selected
+    }
+    const resolveCell = (rawLabel) => {
+      const label = normalize(rawLabel)
+      if (!label) return { selected: [], partial: '' }
+      if (nameToProject[label]) {
+        return {
+          selected: [{ pos: 0, len: label.length, id: nameToProject[label].id }],
+          partial: '',
+        }
+      }
+      if (aliasToProject[label] && !ambiguousAliases[label]) {
+        return {
+          selected: [{ pos: 0, len: label.length, id: aliasToProject[label] }],
+          partial: '',
+        }
+      }
+      const selected = collectMatches(label)
+      if (selected.length === 0) {
+        let match = null
+        for (let i = 0; i < projectCatalog.length; i++) {
+          const candidate = projectCatalog[i].name
+          if (
+            candidate &&
+            candidate.length >= 4 &&
+            (label.indexOf(candidate) !== -1 || candidate.indexOf(label) !== -1)
+          ) {
+            if (match && match.id !== projectCatalog[i].id) return { selected: [], partial: '' }
+            match = projectCatalog[i]
+          }
+        }
+        if (!match) return { selected: [], partial: '' }
+        const partial =
+          label.indexOf(match.name) !== -1 && label.length > match.name.length ? label : ''
+        return { selected: [{ pos: 0, len: label.length, id: match.id }], partial: partial }
+      }
+      const covered = []
+      for (let i = 0; i < label.length; i++) {
+        covered.push(false)
+      }
+      for (let i = 0; i < selected.length; i++) {
+        for (
+          let j = selected[i].pos;
+          j < selected[i].pos + selected[i].len && j < label.length;
+          j++
+        ) {
+          if (j >= 0) covered[j] = true
+        }
+      }
+      let residual = ''
+      for (let i = 0; i < label.length; i++) {
+        if (!covered[i]) residual += label[i]
+      }
+      residual = residual.replace(/[\s\/,;.\-]+/g, ' ').trim()
+      return { selected: selected, partial: residual.length >= 3 ? label : '' }
     }
 
     const unmatched = []
@@ -252,6 +315,7 @@ routerAdd(
     const people = Object.keys(perPerson)
     const resolvedProjects = {}
 
+    const partialLabels = []
     for (let i = 0; i < people.length; i++) {
       const person = people[i]
       const employee = resolveEmployee(person)
@@ -263,23 +327,37 @@ routerAdd(
       const projectTotals = {}
       for (let j = 0; j < days.length; j++) {
         const rawProjects = Object.keys(days[j].projects)
-        const share = 1 / rawProjects.length
+        const dayShares = {}
+        let totalShares = 0
         for (let k = 0; k < rawProjects.length; k++) {
-          if (!resolvedProjects[rawProjects[k]]) {
-            resolvedProjects[rawProjects[k]] = resolveProject(rawProjects[k])
+          const cellLabel = rawProjects[k]
+          if (!resolvedProjects[cellLabel]) {
+            resolvedProjects[cellLabel] = resolveCell(cellLabel)
           }
-          const entry = resolvedProjects[rawProjects[k]]
-          if (!entry) {
-            if (unmatchedProjects.indexOf(rawProjects[k]) === -1) {
-              unmatchedProjects.push(rawProjects[k])
+          const result = resolvedProjects[cellLabel]
+          const sel = (result && result.selected) || []
+          if (sel.length === 0) {
+            if (unmatchedProjects.indexOf(cellLabel) === -1) {
+              unmatchedProjects.push(cellLabel)
             }
+            totalShares += 1
             continue
           }
-          const pid = entry.id
+          for (let m = 0; m < sel.length; m++) {
+            const pid = sel[m].id
+            dayShares[pid] = (dayShares[pid] || 0) + 1
+            totalShares += 1
+          }
+          if (result.partial && partialLabels.indexOf(cellLabel) === -1) {
+            partialLabels.push(cellLabel)
+          }
+        }
+        if (totalShares === 0) continue
+        for (const pid in dayShares) {
           if (!projectTotals[pid]) {
             projectTotals[pid] = 0
           }
-          projectTotals[pid] += share
+          projectTotals[pid] += dayShares[pid] / totalShares
         }
       }
       consolidated.push({ employee: employee, projectTotals: projectTotals })
@@ -315,6 +393,7 @@ routerAdd(
       })),
       projectNames: projectNames,
       unmatchedProjects: unmatchedProjects,
+      partials: partialLabels,
       unmatched: unmatched,
       existing: $app.findRecordsByFilter(
         'allocations',
