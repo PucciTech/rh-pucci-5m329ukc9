@@ -1,4 +1,5 @@
 import pb from '@/lib/pocketbase/client'
+import type { RecordModel } from 'pocketbase'
 
 export interface AllocationRow {
   id: string
